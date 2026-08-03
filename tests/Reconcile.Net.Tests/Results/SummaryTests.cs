@@ -59,9 +59,9 @@ public class SummaryTests
             .Run()
             .Summary;
 
-        Assert.Equal(300.00m, summary.TotalMatchedAmountLeft);
-        Assert.Equal(300.01m, summary.TotalMatchedAmountRight);
-        Assert.Equal(-0.01m, summary.TotalAmountVariance);
+        Assert.Equal(300.00m, summary.AmountBearingMatchedLeftTotal);
+        Assert.Equal(300.01m, summary.AmountBearingMatchedRightTotal);
+        Assert.Equal(-0.01m, summary.AmountBearingVarianceTotal);
     }
 
     [Fact]
@@ -74,9 +74,9 @@ public class SummaryTests
             .Summary;
 
         Assert.Equal(1, summary.MatchedPairCount);
-        Assert.Equal(0m, summary.TotalMatchedAmountLeft);
-        Assert.Equal(0m, summary.TotalMatchedAmountRight);
-        Assert.Equal(0m, summary.TotalAmountVariance);
+        Assert.Equal(0m, summary.AmountBearingMatchedLeftTotal);
+        Assert.Equal(0m, summary.AmountBearingMatchedRightTotal);
+        Assert.Equal(0m, summary.AmountBearingVarianceTotal);
     }
 
     [Fact]
@@ -101,9 +101,9 @@ public class SummaryTests
         Assert.Equal(1, summary.MatchedGroupCount);
         Assert.Equal(2, summary.MatchedLeftCount);
         Assert.Equal(1, summary.MatchedRightCount);
-        Assert.Equal(30_000m, summary.TotalMatchedAmountLeft);
-        Assert.Equal(29_700m, summary.TotalMatchedAmountRight);
-        Assert.Equal(300m, summary.TotalAmountVariance);
+        Assert.Equal(30_000m, summary.AmountBearingMatchedLeftTotal);
+        Assert.Equal(29_700m, summary.AmountBearingMatchedRightTotal);
+        Assert.Equal(300m, summary.AmountBearingVarianceTotal);
     }
 
     [Fact]
@@ -128,6 +128,6 @@ public class SummaryTests
             .Run()
             .Summary;
 
-        Assert.Equal(0.00m, summary.TotalAmountVariance);
+        Assert.Equal(0.00m, summary.AmountBearingVarianceTotal);
     }
 }

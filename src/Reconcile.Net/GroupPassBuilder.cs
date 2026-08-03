@@ -19,6 +19,9 @@ public sealed class GroupPassBuilder<TLeft, TRight>
     /// <summary>
     /// Adds the group key. Left records sharing the key form one group; a right record with an equal
     /// key is matched against the group's summed amount. Calling it more than once builds a composite key.
+    /// Null never equals null: a record whose key selector returns null (any part of a composite key)
+    /// never groups and never matches on this pass. It stays available to later passes and otherwise
+    /// surfaces in the unmatched lists.
     /// </summary>
     /// <typeparam name="TKey">The key type. Compared with its default equality.</typeparam>
     /// <param name="leftKey">Selects the group key from a left record.</param>

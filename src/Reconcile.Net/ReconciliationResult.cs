@@ -36,7 +36,59 @@ public sealed class ReconciliationResult<TLeft, TRight>
     /// <summary>Aggregate counts and amount totals for this run.</summary>
     public ReconciliationSummary Summary { get; }
 
-    /// <summary>Groups the unmatched left records into the default age bands: 0-7, 8-30, 31-90, and 90+ days.</summary>
+    /// <summary>
+    /// Computes true amount totals across every match made by every pass, including key-only passes,
+    /// using the supplied selectors. Matched and unmatched totals together always equal the input
+    /// totals on each side.
+    /// </summary>
+    /// <param name="leftAmount">Selects the amount from a left record.</param>
+    /// <param name="rightAmount">Selects the amount from a right record.</param>
+    /// <returns>Totals over all matched pairs, all matched groups, and all unmatched records.</returns>
+    /// <exception cref="ArgumentNullException">When either selector is null.</exception>
+    public AmountTotals SumAmounts(Func<TLeft, decimal> leftAmount, Func<TRight, decimal> rightAmount)
+    {
+        ArgumentNullException.ThrowIfNull(leftAmount);
+        ArgumentNullException.ThrowIfNull(rightAmount);
+
+        var matchedLeftTotal = 0m;
+        var matchedRightTotal = 0m;
+        foreach (var pair in Matched)
+        {
+            matchedLeftTotal += leftAmount(pair.Left);
+            matchedRightTotal += rightAmount(pair.Right);
+        }
+
+        foreach (var group in MatchedGroups)
+        {
+            foreach (var left in group.Lefts)
+            {
+                matchedLeftTotal += leftAmount(left);
+            }
+
+            matchedRightTotal += rightAmount(group.Right);
+        }
+
+        var unmatchedLeftTotal = 0m;
+        foreach (var left in UnmatchedLeft)
+        {
+            unmatchedLeftTotal += leftAmount(left);
+        }
+
+        var unmatchedRightTotal = 0m;
+        foreach (var right in UnmatchedRight)
+        {
+            unmatchedRightTotal += rightAmount(right);
+        }
+
+        return new AmountTotals(
+            matchedLeftTotal,
+            matchedRightTotal,
+            matchedLeftTotal - matchedRightTotal,
+            unmatchedLeftTotal,
+            unmatchedRightTotal);
+    }
+
+    /// <summary>Groups the unmatched left records into the default age bands: 0-7, 8-30, 31-90, and 91+ days.</summary>
     /// <param name="dateSelector">Selects the date a record was posted or should have settled.</param>
     /// <param name="asOf">The date ages are measured against. Ages are whole calendar days; future dates count as zero.</param>
     /// <returns>An aging report over <see cref="UnmatchedLeft"/>.</returns>
@@ -58,7 +110,7 @@ public sealed class ReconciliationResult<TLeft, TRight>
         IReadOnlyList<int> bucketUpperBoundsInDays)
         => AgingCalculator.Build(UnmatchedLeft, dateSelector, asOf, bucketUpperBoundsInDays);
 
-    /// <summary>Groups the unmatched right records into the default age bands: 0-7, 8-30, 31-90, and 90+ days.</summary>
+    /// <summary>Groups the unmatched right records into the default age bands: 0-7, 8-30, 31-90, and 91+ days.</summary>
     /// <param name="dateSelector">Selects the date a record was posted or should have settled.</param>
     /// <param name="asOf">The date ages are measured against. Ages are whole calendar days; future dates count as zero.</param>
     /// <returns>An aging report over <see cref="UnmatchedRight"/>.</returns>

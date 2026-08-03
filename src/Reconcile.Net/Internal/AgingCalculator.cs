@@ -85,10 +85,10 @@ internal static class AgingCalculator
     {
         if (index == bounds.Count)
         {
-            var lastBound = bounds[^1];
+            var openFromDays = bounds[^1] + 1;
             return new AgingBucket<T>(
-                string.Format(CultureInfo.InvariantCulture, OpenBucketLabelFormat, lastBound),
-                lastBound + 1,
+                string.Format(CultureInfo.InvariantCulture, OpenBucketLabelFormat, openFromDays),
+                openFromDays,
                 ToDays: null,
                 items);
         }

@@ -25,8 +25,8 @@ internal sealed class GroupPassDefinition<TLeft, TRight> : PassDefinition<TLeft,
             }
 
             var rightItem = context.Right[rightIndex];
-            var key = RightKeyOf(rightItem);
-            if (!groups.TryGetValue(key, out var group))
+            if (!TryRightKeyOf(rightItem, out var key)
+                || !groups.TryGetValue(key, out var group))
             {
                 continue;
             }
@@ -47,9 +47,9 @@ internal sealed class GroupPassDefinition<TLeft, TRight> : PassDefinition<TLeft,
                 lefts[i] = context.Left[leftIndex];
             }
 
-            context.TotalMatchedAmountLeft += group.Total;
-            context.TotalMatchedAmountRight += rightAmount;
-            context.TotalAmountVariance += group.Total - rightAmount;
+            context.AmountBearingMatchedLeftTotal += group.Total;
+            context.AmountBearingMatchedRightTotal += rightAmount;
+            context.AmountBearingVarianceTotal += group.Total - rightAmount;
             context.Groups.Add(new MatchedGroup<TLeft, TRight>(
                 lefts, rightItem, passNumber, description, group.Total, rightAmount, group.Total - rightAmount));
         }
@@ -68,7 +68,11 @@ internal sealed class GroupPassDefinition<TLeft, TRight> : PassDefinition<TLeft,
             }
 
             var leftItem = context.Left[leftIndex];
-            var key = LeftKeyOf(leftItem);
+            if (!TryLeftKeyOf(leftItem, out var key))
+            {
+                continue;
+            }
+
             if (!groups.TryGetValue(key, out var group))
             {
                 group = new LeftGroup();

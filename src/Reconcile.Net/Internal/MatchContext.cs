@@ -22,9 +22,9 @@ internal sealed class MatchContext<TLeft, TRight>
 
     public List<MatchedGroup<TLeft, TRight>> Groups { get; } = new();
 
-    public decimal TotalMatchedAmountLeft { get; set; }
+    public decimal AmountBearingMatchedLeftTotal { get; set; }
 
-    public decimal TotalMatchedAmountRight { get; set; }
+    public decimal AmountBearingMatchedRightTotal { get; set; }
 
-    public decimal TotalAmountVariance { get; set; }
+    public decimal AmountBearingVarianceTotal { get; set; }
 }

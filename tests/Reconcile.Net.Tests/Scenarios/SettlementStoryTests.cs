@@ -106,9 +106,23 @@ public class SettlementStoryTests
         Assert.Equal(5, summary.MatchedRightCount);
         Assert.Equal(3, summary.UnmatchedLeftCount);
         Assert.Equal(2, summary.UnmatchedRightCount);
-        Assert.Equal(48_000.00m, summary.TotalMatchedAmountLeft);
-        Assert.Equal(47_899.50m, summary.TotalMatchedAmountRight);
-        Assert.Equal(100.50m, summary.TotalAmountVariance);
+        Assert.Equal(48_000.00m, summary.AmountBearingMatchedLeftTotal);
+        Assert.Equal(47_899.50m, summary.AmountBearingMatchedRightTotal);
+        Assert.Equal(100.50m, summary.AmountBearingVarianceTotal);
+    }
+
+    [Fact]
+    public void SumAmounts_reports_true_totals_across_every_pass_and_conserves_input()
+    {
+        var totals = Reconcile().SumAmounts(l => l.Amount, r => r.Amount);
+
+        Assert.Equal(65_500.50m, totals.MatchedLeftTotal);
+        Assert.Equal(65_400.00m, totals.MatchedRightTotal);
+        Assert.Equal(100.50m, totals.Variance);
+        Assert.Equal(8_150.00m, totals.UnmatchedLeftTotal);
+        Assert.Equal(1_284.00m, totals.UnmatchedRightTotal);
+        Assert.Equal(Ledger.Sum(l => l.Amount), totals.MatchedLeftTotal + totals.UnmatchedLeftTotal);
+        Assert.Equal(Statement.Sum(r => r.Amount), totals.MatchedRightTotal + totals.UnmatchedRightTotal);
     }
 
     [Fact]

@@ -15,9 +15,11 @@ internal abstract class PassDefinition<TLeft, TRight>
 
     public abstract string Describe();
 
-    protected CompositeKey LeftKeyOf(TLeft item) => KeyOf(item, static (part, value) => part.Left(value));
+    protected bool TryLeftKeyOf(TLeft item, out CompositeKey key)
+        => TryKeyOf(item, static (part, value) => part.Left(value), out key);
 
-    protected CompositeKey RightKeyOf(TRight item) => KeyOf(item, static (part, value) => part.Right(value));
+    protected bool TryRightKeyOf(TRight item, out CompositeKey key)
+        => TryKeyOf(item, static (part, value) => part.Right(value), out key);
 
     protected string DescribeCriteria(DateCriterion<TLeft, TRight>? date)
     {
@@ -45,14 +47,25 @@ internal abstract class PassDefinition<TLeft, TRight>
         return string.Join(CriteriaSeparator, tokens);
     }
 
-    private CompositeKey KeyOf<TItem>(TItem item, Func<KeyPart<TLeft, TRight>, TItem, object?> selectPart)
+    private bool TryKeyOf<TItem>(
+        TItem item,
+        Func<KeyPart<TLeft, TRight>, TItem, object?> selectPart,
+        out CompositeKey key)
     {
         var values = new object?[KeyParts.Count];
         for (var i = 0; i < KeyParts.Count; i++)
         {
-            values[i] = selectPart(KeyParts[i], item);
+            var value = selectPart(KeyParts[i], item);
+            if (value is null)
+            {
+                key = default;
+                return false;
+            }
+
+            values[i] = value;
         }
 
-        return new CompositeKey(values);
+        key = new CompositeKey(values);
+        return true;
     }
 }

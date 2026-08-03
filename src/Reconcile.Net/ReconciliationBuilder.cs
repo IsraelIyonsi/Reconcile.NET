@@ -22,6 +22,9 @@ public sealed class ReconciliationBuilder<TLeft, TRight>
     /// <summary>
     /// Adds an exact key to the first match pass. Calling it more than once builds a composite key:
     /// records match only when every key part is equal.
+    /// Null never equals null: a record whose key selector returns null (any part of a composite key)
+    /// never key-matches on that pass. It stays available to later passes and otherwise surfaces in
+    /// the unmatched lists, where a blank-reference row belongs.
     /// </summary>
     /// <typeparam name="TKey">The key type. Compared with its default equality.</typeparam>
     /// <param name="leftKey">Selects the key from a left record.</param>

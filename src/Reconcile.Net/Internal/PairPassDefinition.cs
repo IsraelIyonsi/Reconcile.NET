@@ -23,7 +23,8 @@ internal sealed class PairPassDefinition<TLeft, TRight> : PassDefinition<TLeft, 
             }
 
             var leftItem = context.Left[leftIndex];
-            if (!candidates.TryGetValue(LeftKeyOf(leftItem), out var bucket))
+            if (!TryLeftKeyOf(leftItem, out var leftKey)
+                || !candidates.TryGetValue(leftKey, out var bucket))
             {
                 continue;
             }
@@ -54,7 +55,11 @@ internal sealed class PairPassDefinition<TLeft, TRight> : PassDefinition<TLeft, 
                 continue;
             }
 
-            var key = RightKeyOf(context.Right[rightIndex]);
+            if (!TryRightKeyOf(context.Right[rightIndex], out var key))
+            {
+                continue;
+            }
+
             if (!buckets.TryGetValue(key, out var bucket))
             {
                 bucket = new CandidateBucket();
@@ -80,9 +85,9 @@ internal sealed class PairPassDefinition<TLeft, TRight> : PassDefinition<TLeft, 
             var leftAmount = Amount.LeftAmount(leftItem);
             var rightAmount = Amount.RightAmount(rightItem);
             amountVariance = leftAmount - rightAmount;
-            context.TotalMatchedAmountLeft += leftAmount;
-            context.TotalMatchedAmountRight += rightAmount;
-            context.TotalAmountVariance += leftAmount - rightAmount;
+            context.AmountBearingMatchedLeftTotal += leftAmount;
+            context.AmountBearingMatchedRightTotal += rightAmount;
+            context.AmountBearingVarianceTotal += leftAmount - rightAmount;
         }
 
         TimeSpan? dateVariance = Date is null

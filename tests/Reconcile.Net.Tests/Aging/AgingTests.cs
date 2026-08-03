@@ -21,8 +21,8 @@ public class AgingTests
         { 30, "8-30" },
         { 31, "31-90" },
         { 90, "31-90" },
-        { 91, "90+" },
-        { 400, "90+" },
+        { 91, "91+" },
+        { 400, "91+" },
     };
 
     [Theory]
@@ -45,7 +45,7 @@ public class AgingTests
         var report = result.AgeUnmatchedLeft(l => l.PostedAt, AsOf);
 
         Assert.Equal(4, report.Buckets.Count);
-        Assert.Equal(new[] { "0-7", "8-30", "31-90", "90+" }, report.Buckets.Select(b => b.Label));
+        Assert.Equal(new[] { "0-7", "8-30", "31-90", "91+" }, report.Buckets.Select(b => b.Label));
         Assert.Equal(0, report.Buckets[0].FromDays);
         Assert.Equal(7, report.Buckets[0].ToDays);
         Assert.Equal(8, report.Buckets[1].FromDays);
@@ -89,7 +89,7 @@ public class AgingTests
 
         var report = result.AgeUnmatchedLeft(l => l.PostedAt, AsOf, new[] { 30, 60 });
 
-        Assert.Equal(new[] { "0-30", "31-60", "60+" }, report.Buckets.Select(b => b.Label));
+        Assert.Equal(new[] { "0-30", "31-60", "61+" }, report.Buckets.Select(b => b.Label));
         Assert.Equal("A", Assert.Single(report.Buckets[0].Items).Reference);
         Assert.Equal("B", Assert.Single(report.Buckets[1].Items).Reference);
         Assert.Equal("C", Assert.Single(report.Buckets[2].Items).Reference);

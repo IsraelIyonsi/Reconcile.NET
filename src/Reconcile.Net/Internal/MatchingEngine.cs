@@ -25,9 +25,9 @@ internal static class MatchingEngine
             context.Right.Length - unmatchedRight.Count,
             unmatchedLeft.Count,
             unmatchedRight.Count,
-            context.TotalMatchedAmountLeft,
-            context.TotalMatchedAmountRight,
-            context.TotalAmountVariance);
+            context.AmountBearingMatchedLeftTotal,
+            context.AmountBearingMatchedRightTotal,
+            context.AmountBearingVarianceTotal);
 
         return new ReconciliationResult<TLeft, TRight>(
             context.Pairs, context.Groups, unmatchedLeft, unmatchedRight, summary);

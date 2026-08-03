@@ -9,7 +9,7 @@ What it gives you:
 - Multi-pass matching: exact reference first, then fuzzier passes (composite key + amount tolerance + date window) over whatever is still unmatched
 - One-to-many grouping for the gross-vs-net reality: one payout row covers many invoices, minus fees
 - Amount tolerance as an absolute value or a percentage, date windows with direction control
-- Aging of whatever is left over (0-7, 8-30, 31-90, 90+ days)
+- Aging of whatever is left over (0-7, 8-30, 31-90, 91+ days)
 - Determinism guarantees you can put in an audit note
 
 ## Install
@@ -46,6 +46,9 @@ var result = Reconciliation
 Console.WriteLine($"Matched: {result.Matched.Count}");                 // 2
 Console.WriteLine($"Unmatched ledger rows: {result.UnmatchedLeft.Count}");    // 1
 Console.WriteLine($"Unmatched statement rows: {result.UnmatchedRight.Count}"); // 1
+
+var totals = result.SumAmounts(l => l.Amount, r => r.Amount);
+Console.WriteLine($"Unreconciled ledger value: {totals.UnmatchedLeftTotal}");  // 8000.00
 
 public sealed record LedgerRow(string Reference, decimal Amount, DateTime PostedAt);
 
@@ -112,6 +115,8 @@ Criteria available inside a pass:
 
 Every declared criterion must hold for a pair to match. All matched pairs carry the pass number, a description of the pass, and the signed amount and date variances (left minus right).
 
+Two things to know about the raw values: keys returning null never match anything, not even another null (see the determinism promises), and dates are compared by raw tick arithmetic with `DateTime.Kind` ignored, so normalize both sides to one timezone in your selectors.
+
 ## One-to-many: payouts net of fees
 
 A settlement file rarely pays invoice by invoice. One payout covers many ledger rows, minus processing fees. `ThenMatchGroups` matches one right record against the sum of all remaining left records that share its group key:
@@ -154,6 +159,8 @@ public sealed record Payout(string Reference, decimal NetAmount, DateTime PaidAt
 
 The group key is explicit: your ledger rows already know which payout they belong to (or you derive it before reconciling). The engine does not guess which subset of rows sums to a payout; see the roadmap for why.
 
+Ordering matters operationally: declare group passes before any loose amount-tolerance pass. A pass runs on everything still unmatched, so a generous keyless or amount-tolerance pass declared first can steal a single invoice out of a batch, and the payout group then fails to sum. Strict key passes first, group passes next, loose tolerance passes last.
+
 ## Aging what is left
 
 Unmatched items are the output that matters. Age them straight off the result:
@@ -183,14 +190,14 @@ foreach (var bucket in aging.Buckets)
 // 0-7 days: 0
 // 8-30 days: 1
 // 31-90 days: 1
-// 90+ days: 1
+// 91+ days: 1
 
 public sealed record LedgerRow(string Reference, decimal Amount, DateTime PostedAt);
 
 public sealed record StatementRow(string Reference, decimal Amount, DateTime ValueDate);
 ```
 
-Ages are whole calendar days relative to `asOf`; future-dated items count as zero. `AgeUnmatchedRight` does the same for the other side, and both accept custom bucket bounds: `result.AgeUnmatchedLeft(l => l.PostedAt, asOf, new[] { 30, 60 })` gives 0-30, 31-60, 60+.
+Ages are whole calendar days relative to `asOf`; future-dated items count as zero. `AgeUnmatchedRight` does the same for the other side, and both accept custom bucket bounds: `result.AgeUnmatchedLeft(l => l.PostedAt, asOf, new[] { 30, 60 })` gives 0-30, 31-60, 61+.
 
 ## Determinism promises
 
@@ -201,6 +208,8 @@ Reconciliation output ends up in audit trails, so the resolution rules are expli
 3. Left records are evaluated in their original stream order. When several candidates satisfy a pass equally, the first candidate in original right-stream order wins. In group passes, right records claim groups in original right-stream order.
 4. Result order is stable: `Matched` is ordered by pass then by original left order, `MatchedGroups` by pass then by original right order, and the unmatched lists preserve original stream order.
 5. The same input and the same rules produce the same output, every run. There is no randomness and no dependence on hash iteration order.
+6. Null never equals null. A record whose key selector returns null (any part of a composite key) never key-matches on that pass: blank-reference rows never silently pair with each other, they stay available to later passes and otherwise surface in the exception lists where they belong.
+7. Input order is part of the input. Matching is greedy in stream order, not globally optimal: re-sorting a file can change which records match, and when tolerances overlap it can even change how many (we measured 164 to 170 matches across 50 shuffles of one overlapping-tolerance dataset). If you need order-independent runs, pre-sort both sides canonically (for example by reference, then date) before calling `Between`. A globally optimal assignment mode is on the roadmap.
 
 All boundaries are inclusive: an amount difference exactly equal to the tolerance matches, and a date gap exactly equal to the window matches.
 
@@ -217,11 +226,11 @@ Passes without any key (amount or date criteria only) have no dictionary to lean
 Honest constraints in 0.1:
 
 - Group matching needs an explicit group key on both sides. There is no subset-sum discovery ("which of these 40 rows sum to this payout"); that problem is exponential in the worst case and a silent performance trap, so it will only ever ship behind explicit limits. It is on the roadmap in exactly that form.
-- Summary amount totals (`TotalMatchedAmountLeft`, `TotalMatchedAmountRight`, `TotalAmountVariance`) cover matches made by passes that declare an amount criterion. A key-only pass never reads amounts, so its matches cannot contribute; sum your own selector over `Matched` if you need totals across every pass.
+- The summary's amount-bearing totals (`AmountBearingMatchedLeftTotal`, `AmountBearingMatchedRightTotal`, `AmountBearingVarianceTotal`) cover only matches made by passes that declare an amount criterion; a key-only pass never reads amounts, so its matches cannot contribute there. For true totals across every match and everything unmatched, call `result.SumAmounts(l => l.Amount, r => r.Amount)`: its matched plus unmatched totals always equal the input totals on each side.
 - Date criteria take `DateTime`. Convert `DateOnly` or `DateTimeOffset` in your selectors for now.
 - Everything is in-memory and synchronous. Streams are enumerated exactly once per `Run`.
 
-Roadmap: bounded subset-sum discovery for group passes, camt.053 / MT940 / CSV statement adapters as a separate package, streaming `IAsyncEnumerable` input, `DateOnly` and `DateTimeOffset` date criteria, `netstandard2.0` target.
+Roadmap: bounded subset-sum discovery for group passes, a globally optimal assignment mode (order-independent matching), camt.053 / MT940 / CSV statement adapters as a separate package, streaming `IAsyncEnumerable` input, `DateOnly` and `DateTimeOffset` date criteria, a value-type composite key path for typed keys to avoid boxing, an opt-in size threshold warning for unkeyed passes, `netstandard2.0` target.
 
 ## License
 

@@ -7,9 +7,9 @@ namespace Reconcile.Net;
 /// <param name="MatchedRightCount">The number of right records matched by any pass.</param>
 /// <param name="UnmatchedLeftCount">The number of left records no pass matched.</param>
 /// <param name="UnmatchedRightCount">The number of right records no pass matched.</param>
-/// <param name="TotalMatchedAmountLeft">The sum of left amounts over matches made by passes that declared an amount criterion. Passes without an amount criterion cannot contribute because they never read an amount.</param>
-/// <param name="TotalMatchedAmountRight">The sum of right amounts over matches made by passes that declared an amount criterion.</param>
-/// <param name="TotalAmountVariance">The signed net of left minus right over matches made by passes that declared an amount criterion.</param>
+/// <param name="AmountBearingMatchedLeftTotal">The sum of left amounts over matches made by passes that declared an amount criterion, and only those. A key-only pass never reads an amount, so its matches cannot contribute here. For true totals across every match, use SumAmounts on the result.</param>
+/// <param name="AmountBearingMatchedRightTotal">The sum of right amounts over matches made by passes that declared an amount criterion, and only those. For true totals across every match, use SumAmounts on the result.</param>
+/// <param name="AmountBearingVarianceTotal">The signed net of left minus right over matches made by passes that declared an amount criterion, and only those.</param>
 public sealed record ReconciliationSummary(
     int MatchedPairCount,
     int MatchedGroupCount,
@@ -17,6 +17,6 @@ public sealed record ReconciliationSummary(
     int MatchedRightCount,
     int UnmatchedLeftCount,
     int UnmatchedRightCount,
-    decimal TotalMatchedAmountLeft,
-    decimal TotalMatchedAmountRight,
-    decimal TotalAmountVariance);
+    decimal AmountBearingMatchedLeftTotal,
+    decimal AmountBearingMatchedRightTotal,
+    decimal AmountBearingVarianceTotal);

@@ -16,6 +16,9 @@ public sealed class MatchPassBuilder<TLeft, TRight>
     /// <summary>
     /// Adds an exact key criterion. Calling it more than once builds a composite key:
     /// records match only when every key part is equal.
+    /// Null never equals null: a record whose key selector returns null (any part of a composite key)
+    /// never key-matches on this pass. It stays available to later passes and otherwise surfaces in
+    /// the unmatched lists, where a blank-reference row belongs.
     /// </summary>
     /// <typeparam name="TKey">The key type. Compared with its default equality.</typeparam>
     /// <param name="leftKey">Selects the key from a left record.</param>
@@ -35,6 +38,8 @@ public sealed class MatchPassBuilder<TLeft, TRight>
     /// <summary>
     /// Adds an amount criterion with an absolute tolerance. The boundary is inclusive:
     /// amounts whose difference equals the tolerance still match. The default tolerance is zero (exact).
+    /// In a pass with no Key criterion every remaining left record is compared against every remaining
+    /// candidate, O(n*m) in the worst case; keep at least one Key in passes that run over large remainders.
     /// </summary>
     /// <param name="leftAmount">Selects the amount from a left record.</param>
     /// <param name="rightAmount">Selects the amount from a right record.</param>
@@ -63,6 +68,8 @@ public sealed class MatchPassBuilder<TLeft, TRight>
     /// <summary>
     /// Adds an amount criterion with a percentage tolerance, relative to the right amount.
     /// The boundary is inclusive. A right amount of zero therefore requires an exact match.
+    /// In a pass with no Key criterion every remaining left record is compared against every remaining
+    /// candidate, O(n*m) in the worst case; keep at least one Key in passes that run over large remainders.
     /// </summary>
     /// <param name="leftAmount">Selects the amount from a left record.</param>
     /// <param name="rightAmount">Selects the amount from a right record.</param>
@@ -88,7 +95,12 @@ public sealed class MatchPassBuilder<TLeft, TRight>
         return this;
     }
 
-    /// <summary>Adds a date criterion where either side may be up to <paramref name="window"/> later than the other.</summary>
+    /// <summary>
+    /// Adds a date criterion where either side may be up to <paramref name="window"/> later than the other.
+    /// Dates are compared by raw tick arithmetic; <see cref="DateTimeKind"/> is ignored, so normalize both
+    /// sides to one timezone in your selectors. In a pass with no Key criterion every remaining left record
+    /// is compared against every remaining candidate, O(n*m) in the worst case.
+    /// </summary>
     /// <param name="leftDate">Selects the date from a left record.</param>
     /// <param name="rightDate">Selects the date from a right record.</param>
     /// <param name="window">The largest allowed difference between the two dates. Inclusive.</param>
@@ -102,7 +114,12 @@ public sealed class MatchPassBuilder<TLeft, TRight>
         TimeSpan window)
         => Date(leftDate, rightDate, window, DateWindowDirection.Either);
 
-    /// <summary>Adds a date criterion with explicit control over which side may lag.</summary>
+    /// <summary>
+    /// Adds a date criterion with explicit control over which side may lag.
+    /// Dates are compared by raw tick arithmetic; <see cref="DateTimeKind"/> is ignored, so normalize both
+    /// sides to one timezone in your selectors. In a pass with no Key criterion every remaining left record
+    /// is compared against every remaining candidate, O(n*m) in the worst case.
+    /// </summary>
     /// <param name="leftDate">Selects the date from a left record.</param>
     /// <param name="rightDate">Selects the date from a right record.</param>
     /// <param name="window">The largest allowed difference between the two dates. Inclusive.</param>
