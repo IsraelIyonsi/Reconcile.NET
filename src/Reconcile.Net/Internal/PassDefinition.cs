@@ -11,7 +11,8 @@ internal abstract class PassDefinition<TLeft, TRight>
 
     public AmountCriterion<TLeft, TRight>? Amount { get; set; }
 
-    public abstract void Execute(MatchContext<TLeft, TRight> context, int passNumber);
+    public abstract void Execute(
+        MatchContext<TLeft, TRight> context, int passNumber, ReconciliationOptions options);
 
     public abstract string Describe();
 

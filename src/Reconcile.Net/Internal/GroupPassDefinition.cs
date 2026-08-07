@@ -11,8 +11,10 @@ internal sealed class GroupPassDefinition<TLeft, TRight> : PassDefinition<TLeft,
     public override string Describe()
         => string.Format(CultureInfo.InvariantCulture, DescriptionFormat, DescribeCriteria(date: null));
 
-    public override void Execute(MatchContext<TLeft, TRight> context, int passNumber)
+    public override void Execute(
+        MatchContext<TLeft, TRight> context, int passNumber, ReconciliationOptions options)
     {
+        _ = options;
         var description = Describe();
         var amount = Amount!;
         var groups = BuildLeftGroups(context, amount);

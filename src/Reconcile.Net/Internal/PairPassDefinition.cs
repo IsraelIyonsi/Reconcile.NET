@@ -10,9 +10,15 @@ internal sealed class PairPassDefinition<TLeft, TRight> : PassDefinition<TLeft, 
 
     public override string Describe() => DescribeCriteria(Date);
 
-    public override void Execute(MatchContext<TLeft, TRight> context, int passNumber)
+    public override void Execute(
+        MatchContext<TLeft, TRight> context, int passNumber, ReconciliationOptions options)
     {
         var description = Describe();
+        if (KeyParts.Count == 0)
+        {
+            GuardUnkeyedPassSize(context, passNumber, options);
+        }
+
         var candidates = BuildCandidateBuckets(context);
 
         for (var leftIndex = 0; leftIndex < context.Left.Length; leftIndex++)
@@ -38,6 +44,45 @@ internal sealed class PairPassDefinition<TLeft, TRight> : PassDefinition<TLeft, 
             context.LeftMatched[leftIndex] = true;
             RecordPair(context, leftItem, context.Right[rightIndex], passNumber, description);
         }
+    }
+
+    private static void GuardUnkeyedPassSize(
+        MatchContext<TLeft, TRight> context, int passNumber, ReconciliationOptions options)
+    {
+        var limit = options.MaxUnkeyedPassProduct;
+        if (limit is null)
+        {
+            return;
+        }
+
+        long remainingLeft = CountRemaining(context.LeftMatched);
+        long remainingRight = CountRemaining(context.RightMatched);
+        var product = remainingLeft * remainingRight;
+        if (product <= limit.Value)
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(
+            $"Unkeyed match pass {passNumber} would compare {remainingLeft} x {remainingRight} = " +
+            $"{product} remaining record pairs, over the configured " +
+            $"{nameof(ReconciliationOptions.MaxUnkeyedPassProduct)} of {limit.Value}. Add a Key criterion " +
+            $"to this pass, raise the limit, or leave {nameof(ReconciliationOptions.MaxUnkeyedPassProduct)} " +
+            "unset for unbounded matching.");
+    }
+
+    private static int CountRemaining(bool[] matched)
+    {
+        var remaining = 0;
+        foreach (var isMatched in matched)
+        {
+            if (!isMatched)
+            {
+                remaining++;
+            }
+        }
+
+        return remaining;
     }
 
     private bool Satisfies(TLeft left, TRight right)

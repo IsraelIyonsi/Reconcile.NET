@@ -12,11 +12,26 @@ public sealed class ReconciliationBuilder<TLeft, TRight>
     private readonly List<PassDefinition<TLeft, TRight>> _passes = new();
     private PairPassDefinition<TLeft, TRight>? _openingPass;
     private bool _openingPassSealed;
+    private ReconciliationOptions _options = new();
 
     internal ReconciliationBuilder(IEnumerable<TLeft> left, IEnumerable<TRight> right)
     {
         _left = left;
         _right = right;
+    }
+
+    /// <summary>
+    /// Applies optional guard rails to this reconciliation, such as a ceiling on the remainder product
+    /// an unkeyed pass may run over. Options are off by default, so calling this is never required.
+    /// </summary>
+    /// <param name="options">The options to apply. Replaces any previously supplied options.</param>
+    /// <returns>The same builder, for chaining.</returns>
+    /// <exception cref="ArgumentNullException">When <paramref name="options"/> is null.</exception>
+    public ReconciliationBuilder<TLeft, TRight> WithOptions(ReconciliationOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _options = options;
+        return this;
     }
 
     /// <summary>
@@ -119,6 +134,6 @@ public sealed class ReconciliationBuilder<TLeft, TRight>
                 $"or {nameof(ThenMatchGroups)}) before calling {nameof(Run)}.");
         }
 
-        return MatchingEngine.Run(_left, _right, _passes);
+        return MatchingEngine.Run(_left, _right, _passes, _options);
     }
 }

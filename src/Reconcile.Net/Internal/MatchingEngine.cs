@@ -7,13 +7,14 @@ internal static class MatchingEngine
     public static ReconciliationResult<TLeft, TRight> Run<TLeft, TRight>(
         IEnumerable<TLeft> leftSource,
         IEnumerable<TRight> rightSource,
-        IReadOnlyList<PassDefinition<TLeft, TRight>> passes)
+        IReadOnlyList<PassDefinition<TLeft, TRight>> passes,
+        ReconciliationOptions options)
     {
         var context = new MatchContext<TLeft, TRight>(leftSource.ToArray(), rightSource.ToArray());
 
         for (var passIndex = 0; passIndex < passes.Count; passIndex++)
         {
-            passes[passIndex].Execute(context, FirstPassNumber + passIndex);
+            passes[passIndex].Execute(context, FirstPassNumber + passIndex, options);
         }
 
         var unmatchedLeft = CollectUnmatched(context.Left, context.LeftMatched);

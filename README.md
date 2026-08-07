@@ -12,6 +12,8 @@ What it gives you:
 - Aging of whatever is left over (0-7, 8-30, 31-90, 91+ days)
 - Determinism guarantees you can put in an audit note
 
+Reconcile.NET matches whatever record types you hand it, so any parser can feed it. If your bank sends SWIFT MT940 statements, the sibling [Mt940.Net](https://github.com/IsraelIyonsi/Mt940.NET) parses them into typed transactions you can pass straight in as the right-hand stream; the two packages share no dependency.
+
 ## Install
 
 ```
@@ -199,6 +201,8 @@ public sealed record StatementRow(string Reference, decimal Amount, DateTime Val
 
 Ages are whole calendar days relative to `asOf`; future-dated items count as zero. `AgeUnmatchedRight` does the same for the other side, and both accept custom bucket bounds: `result.AgeUnmatchedLeft(l => l.PostedAt, asOf, new[] { 30, 60 })` gives 0-30, 31-60, 61+.
 
+Aging compares calendar dates only: the `DateTimeKind` of the dates your selector returns and of `asOf` is ignored, exactly as it is for the date-window match criteria. Normalize both sides to one timezone before aging so a record posted late in the day in one zone does not land a bucket early in another.
+
 ## Determinism promises
 
 Reconciliation output ends up in audit trails, so the resolution rules are explicit and tested, not incidental:
@@ -221,6 +225,19 @@ Keyed passes build a dictionary over one side and stream the other: O(n + m) per
 
 Passes without any key (amount or date criteria only) have no dictionary to lean on and degrade to comparing each remaining left record against remaining candidates; keep at least one `Key` in passes that run over large remainders.
 
+To turn that trap into a loud, catchable error, set an opt-in ceiling on how large an unkeyed pass may run:
+
+```csharp
+var result = Reconciliation
+    .Between(ledger, statement)
+    .WithOptions(new ReconciliationOptions { MaxUnkeyedPassProduct = 1_000_000 })
+    .MatchOn(l => l.Reference, r => r.Reference)
+    .ThenMatchOn(pass => pass.Amount(l => l.Amount, r => r.Amount, tolerance: 1m))
+    .Run();
+```
+
+Before an unkeyed pass runs, the engine measures the product of the remaining left and right counts (after every earlier pass has trimmed the remainder). If that product exceeds `MaxUnkeyedPassProduct`, `Run` throws an `InvalidOperationException` naming the pass and the offending size instead of grinding through the comparisons. It is off by default (`null`), so leaving it unset preserves the original unbounded behavior.
+
 ## Limitations and roadmap
 
 Honest constraints in 0.1:
@@ -230,7 +247,7 @@ Honest constraints in 0.1:
 - Date criteria take `DateTime`. Convert `DateOnly` or `DateTimeOffset` in your selectors for now.
 - Everything is in-memory and synchronous. Streams are enumerated exactly once per `Run`.
 
-Roadmap: bounded subset-sum discovery for group passes, a globally optimal assignment mode (order-independent matching), camt.053 / MT940 / CSV statement adapters as a separate package, streaming `IAsyncEnumerable` input, `DateOnly` and `DateTimeOffset` date criteria, a value-type composite key path for typed keys to avoid boxing, an opt-in size threshold warning for unkeyed passes, `netstandard2.0` target.
+Roadmap: bounded subset-sum discovery for group passes, a globally optimal assignment mode (order-independent matching), camt.053 / MT940 / CSV statement adapters as a separate package, streaming `IAsyncEnumerable` input, `DateOnly` and `DateTimeOffset` date criteria, a value-type composite key path for typed keys to avoid boxing, `netstandard2.0` target.
 
 ## License
 
